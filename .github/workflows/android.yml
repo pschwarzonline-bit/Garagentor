@@ -43,3 +43,5 @@ jobs:
         with:
           name: Garagentor-APK
           path: ${{ runner.temp }}/Garagentor.apk
+
+# Retry with updated repository signing secrets.
