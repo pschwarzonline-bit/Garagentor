@@ -32,7 +32,7 @@ jobs:
           test -n "$KEYSTORE_PASSWORD"
           KS="$RUNNER_TEMP/apps-release.p12"
           trap 'rm -f "$KS"' EXIT
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KS"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KS"
           chmod 600 "$KS"
           ALIAS=$(keytool -list -v -storetype PKCS12 -keystore "$KS" -storepass:env KEYSTORE_PASSWORD -J-Duser.language=en -J-Duser.country=US | awk '/^Alias name: /{a=substr($0,13)} /^Entry type: PrivateKeyEntry/{print a}')
           test -n "$ALIAS"
