@@ -45,3 +45,5 @@ jobs:
           path: ${{ runner.temp }}/Garagentor.apk
 
 # Retry with updated repository signing secrets.
+
+# Rebuild after direct CLI secret upload.
