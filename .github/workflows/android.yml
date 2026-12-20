@@ -22,7 +22,24 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
       - run: gradle :app:assembleDebug --stacktrace
+      - name: Sign APK with permanent key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          KS="$RUNNER_TEMP/apps-release.p12"
+          trap 'rm -f "$KS"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KS"
+          chmod 600 "$KS"
+          ALIAS=$(keytool -list -v -storetype PKCS12 -keystore "$KS" -storepass:env KEYSTORE_PASSWORD -J-Duser.language=en -J-Duser.country=US | awk '/^Alias name: /{a=substr($0,13)} /^Entry type: PrivateKeyEntry/{print a}')
+          test -n "$ALIAS"
+          test "$(printf '%s\n' "$ALIAS" | wc -l)" -eq 1
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$KS" --ks-type PKCS12 --ks-key-alias "$ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$RUNNER_TEMP/Garagentor.apk" app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/Garagentor.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: Garagentor-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ runner.temp }}/Garagentor.apk
